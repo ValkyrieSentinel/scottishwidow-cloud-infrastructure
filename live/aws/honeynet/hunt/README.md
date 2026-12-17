@@ -56,6 +56,7 @@ The database holds views only. Every query reads the Corpus over S3, so a rewrit
 | `opencanary_records`, `opencanary_events` | OpenCanary records |
 | `honeypot_sessions` | Honeypot sessions from Cowrie and OpenCanary |
 | `flow_sessions` | Suricata flows joined to Honeypot sessions |
+| `alert_sessions` | Suricata alerts joined to `flow_sessions` on `flow_id`, `host`, and `dt` via `LEFT JOIN`, keeping unmatched alerts with `NULL` session columns |
 | `corpus_coverage` | One row for each `source`, `host` and `dt`, with the first and last event time and the record count |
 | `address_registry` | The IPv4 ranges of the pinned Registry Release, with `asn`, `as_organisation` and `country_code` |
 | `honeypot_sessions_enriched`, `suricata_alerts_enriched` | The base view, and the `asn`, `as_organisation` and `country_code` of `src_ip` |
@@ -115,3 +116,10 @@ The Corpus does not change. The `destroy` workflow also destroys this root first
 - [ADR-0020](../../../../docs/adr/0020-the-corpus-keeps-source-records-verbatim.md): the Corpus keeps source records verbatim
 - [ADR-0022](../../../../docs/adr/0022-the-corpus-outlives-the-honeynet.md): the Corpus outlives the Honeynet, and `corpus_coverage`
 - [ADR-0024](../../../../docs/adr/0024-the-address-registry-lives-outside-the-corpus.md): the Address Registry lives outside the Corpus
+
+### `alert_sessions` join contract
+
+`alert_sessions` joins `suricata_alerts` (`a`) to `flow_sessions` (`fs`) via `LEFT JOIN` on `a.flow_id = fs.flow_id`, `a.host = fs.host`, and `a.dt = fs.dt`:
+
+- Unmatched alerts remain in the result with `NULL` session columns (`source`, `session_id`, `protocol`, `honeypot_ip`, `honeypot_port`, `session_start`, `session_end`) so the Operator can count alerts whose flow session has not appeared yet.
+- Joining on `dt` preserves partition pruning and matches `flow_sessions` behavior, accepting misses when a flow starts before UTC midnight and the alert is recorded on the next `dt`.
