@@ -317,6 +317,39 @@ JOIN honeypot_sessions AS session
     AND session.src_port = flow.src_port
     AND session.session_start BETWEEN flow.flow_start - INTERVAL 5 SECOND AND flow.flow_end + INTERVAL 5 SECOND;
 
+CREATE VIEW alert_sessions AS
+SELECT
+    a.event_time AS alert_time,
+    a.flow_id,
+    a.community_id,
+    a.src_ip,
+    a.src_port,
+    a.dest_ip,
+    a.dest_port,
+    a.proto,
+    a.app_proto,
+    a.signature_id,
+    a.signature_rev,
+    a.signature,
+    a.category,
+    a.severity,
+    a.action,
+    a.host,
+    a.dt,
+    COALESCE(a.verification, false) OR COALESCE(fs.verification, false) AS verification,
+    fs.source,
+    fs.session_id,
+    fs.protocol,
+    fs.honeypot_ip,
+    fs.honeypot_port,
+    fs.session_start,
+    fs.session_end
+FROM suricata_alerts AS a
+LEFT JOIN flow_sessions AS fs
+    ON a.flow_id = fs.flow_id
+    AND a.host = fs.host
+    AND a.dt = fs.dt;
+
 
 -- Collection time differs between periods, because the Operator decides when the
 -- Honeynet runs. A Hunt that compares counts across periods divides by the
