@@ -105,7 +105,10 @@ workflows:
       - name: verify
         type: shell
         working_directory: live/hetzner/honeynet/ansible
-        command: ansible-playbook playbooks/verify.yml
+        command: |
+          set -eu
+          ansible-playbook playbooks/verify.yml
+          pytest -k "sensor_to_corpus or certificate or canary" ../tests
 
   apply-hunt:
     description: Apply the hunt root alone.

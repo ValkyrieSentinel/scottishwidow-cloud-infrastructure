@@ -1,0 +1,12 @@
+[project]
+name = "honeynet-sensor-to-corpus-verify"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "pytest>=9.2.0,<10",
+    "pytest-testinfra>=10.2.2,<11",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+addopts = "-ra"
