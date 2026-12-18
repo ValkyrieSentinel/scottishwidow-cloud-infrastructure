@@ -157,10 +157,10 @@ The workflows are in `stacks/workflows/honeynet.yaml`. All workflows need `AWS_P
 | `apply` | Applies `bootstrap`, generates the Sensor CA, then applies `corpus`, `sensor_writer`, `network`, `sensor`, `honeypots` and `hunt`, in that order. |
 | `destroy` | Destroys `hunt`, `honeypots`, `sensor`, `sensor_writer`, `network` and `bootstrap`, in that order, then deletes `pki/`. It never destroys `corpus`. |
 | `configure` | Writes the inventory from the Terraform outputs, then runs `site.yml`. |
-| `verify` | Runs `verify.yml` against the Sensor and the Honeypots. |
+| `verify` | Runs `verify.yml` against the Sensor and the Honeypots, then runs `pytest` / `testinfra` checks from `live/hetzner/honeynet/tests/`. |
 | `apply-hunt` | Applies `hunt` alone. |
 | `configure-hunt` | Installs DuckDB on the Hunt Host and creates the normalising views. |
-| `verify-hunt` | Runs the Hunt `verify.yml`. Run `verify` first. |
+| `verify-hunt` | Runs the Hunt `verify.yml`. Run `verify` first (including the `pytest` / `testinfra` checks). |
 | `refresh-address-registry` | Builds one Registry Release on the workstation and uploads it to the Address Registry. See [Address Registry refresh](#address-registry-refresh). |
 | `destroy-corpus` | Destroys `corpus` alone. See [Full teardown](#full-teardown). |
 
@@ -175,7 +175,7 @@ Do the [prerequisites](../../../README.md#prerequisites) first. The Honeynet kee
    ```sh
    atmos workflow apply -f honeynet      # bootstrap, Sensor CA, corpus, sensor_writer, network, sensor, honeypots, hunt
    atmos workflow configure -f honeynet  # writes the inventory, runs site.yml, issues the Sensor certificate
-   atmos workflow verify -f honeynet     # runs verify.yml
+   atmos workflow verify -f honeynet     # runs verify.yml and pytest/testinfra checks in live/hetzner/honeynet/tests/
    ```
 
    `bootstrap` creates the Hetzner SSH key and the Sensor public IPv4, and keeps its state locally. The `sensor_writer` root reads this address by name, so `bootstrap` comes before `sensor_writer`.
@@ -184,7 +184,7 @@ Do the [prerequisites](../../../README.md#prerequisites) first. The Honeynet kee
 
    ```sh
    atmos workflow configure-hunt -f honeynet  # installs DuckDB and creates the normalising views
-   atmos workflow verify-hunt -f honeynet     # runs the Hunt verify.yml
+   atmos workflow verify-hunt -f honeynet     # runs the Hunt verify.yml (after verify)
    ```
 
    Run `verify` before `verify-hunt`. `verify-hunt` reads the Session Evidence probe that `verify` sends, and it finds only a probe from the last 7 days.
