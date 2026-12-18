@@ -247,6 +247,7 @@ SELECT
     min(event_time) AS session_start,
     max(event_time) AS session_end,
     count(*) AS records,
+    count(*) FILTER (WHERE event_id = 'cowrie.command.input') AS input_events,
     host,
     dt,
     bool_or(verification) AS verification
@@ -265,6 +266,7 @@ SELECT
     min(event_time) AS session_start,
     max(event_time) AS session_end,
     count(*) AS records,
+    CAST(NULL AS BIGINT) AS input_events,
     host,
     dt,
     bool_or(verification) AS verification
@@ -307,6 +309,7 @@ SELECT
     session.session_start,
     session.session_end,
     session.records AS session_records,
+    session.input_events,
     session.host,
     flow.dt,
     flow.verification OR session.verification AS verification
